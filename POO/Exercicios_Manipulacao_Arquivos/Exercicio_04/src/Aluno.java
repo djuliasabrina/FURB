@@ -11,13 +11,19 @@ public class Aluno {
     public String getNome() {
         return nome;
     }
-    public void setNome(String nome) {
+    public void setNome(String nome) throws IllegalArgumentException{
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Nome deve ser preenchido.");
+        }
         this.nome = nome;
     }
     public double getNota() {
         return nota;
     }
-    public void setNota(double nota) {
+    public void setNota(double nota) throws IllegalArgumentException{
+        if (nota < 0) {
+            throw new IllegalArgumentException("Nota deve maior ou igual a 0.");
+        }
         this.nota = nota;
     }
 

@@ -1,0 +1,10 @@
+djulia;10.0;Aprovado
+nathan;10.0;Aprovado
+thais;6.0;Aprovado
+davi;7.0;Aprovado
+bruno;5.0;Reprovado
+
+--- RESUMO ---
+Aprovados: 4
+Reprovados: 1
+Média: 7.6
