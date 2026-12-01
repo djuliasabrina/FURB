@@ -1,5 +1,7 @@
+import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -9,35 +11,30 @@ import java.util.zip.DataFormatException;
 
 public class Exercicio06 {
     public static void main(String[] args) throws Exception {
-        File arquivo = new File("C:\\Users\\Windows\\Documents\\teste\\medicoes.txt");
-        Scanner leitor = new Scanner(arquivo);
-
+        File arquivo = new File("C:\\Users\\Windows\\Documents\\teste\\medicoes.dat");
         HashMap<Integer, Medicao> medicoes = new HashMap<>();
-        int numeroLinha = 0;
 
-        while (leitor.hasNextLine()) {
-            String linha = leitor.nextLine().trim();
-            numeroLinha++;
-            if (linha.isEmpty()) {
-                System.out.println("Linha " + numeroLinha + " inválida: linha vazia.");
-                continue;
-            }
+        int numeroMedicao = 0;
 
-            String[] partes = linha.split(";");
-            if (partes.length != 3) {
-                System.out.println("Linha " + numeroLinha + " inválida: formato esperado codigo;temperatura;valida.");
-                continue;
-            }
+        if (arquivo.exists()) {
+            try (FileInputStream fis = new FileInputStream(arquivo);
+                    DataInputStream dis = new DataInputStream(fis)) {
 
-            try {
-                int codigo = Integer.parseInt(partes[0].trim());
-                double temperatura = Double.parseDouble(partes[1].trim());
-                boolean valida = Boolean.parseBoolean(partes[3].trim());
+                while (dis.available() >= 13) { // cada medicao leva 13 bytes (int = 4bytes, double = 8 e boolean = 1)
+                    numeroMedicao++;
+                    int codigo = dis.readInt();
+                    double temperatura = dis.readDouble();
+                    boolean valida = dis.readBoolean();
 
-                medicoes.put(numeroLinha, new Medicao(codigo, temperatura, valida));
+                    medicoes.put(numeroMedicao, new Medicao(codigo, temperatura, valida));
+                }
 
-            } catch (NumberFormatException e) {
-                System.out.println("Linha " + numeroLinha + " inválida: nota inválida.");
+                if (dis.available() > 0) {
+                    System.out.println("Aviso: existem bytes incompletos no final de medicoes.dat.");
+                }
+
+            } catch (IOException e) {
+                System.out.println("Erro: " + e.getMessage());
             }
         }
 
@@ -47,26 +44,55 @@ public class Exercicio06 {
         String resposta = s.nextLine();
 
         while (resposta.equalsIgnoreCase("S")) {
-            numeroLinha++;
+            numeroMedicao++;
             System.out.print("Código do sensor: ");
-            int cd = s.nextInt();
+            int cd = Integer.parseInt(s.nextLine().trim());
             System.out.print("Temperatura: ");
-            double temp = s.nextDouble();
-            System.out.print("Válida? (true/false)");
-            boolean val = s.nextBoolean();
+            double temp = Double.parseDouble(s.nextLine().trim());
+            System.out.print("Válida? (true/false): ");
+            boolean val = Boolean.parseBoolean(s.nextLine().trim());
 
             try (FileOutputStream f = new FileOutputStream(arquivo, true);
-                DataOutputStream dos = new DataOutputStream(f)){
+                    DataOutputStream dos = new DataOutputStream(f)) {
 
-                medicoes.put(numeroLinha, new Medicao(cd, temp, val));
+                medicoes.put(numeroMedicao, new Medicao(cd, temp, val));
                 dos.writeInt(cd);
                 dos.writeDouble(temp);
                 dos.writeBoolean(val);
-                
+
             } catch (IOException e) {
                 System.out.println("Erro: " + e.getMessage());
             }
+
+            System.out.println("Deseja acrescentar outra uma medição? (S/N)");
+            resposta = s.nextLine();
         }
 
+        // Lista as medicoes
+        System.out.println("--- Listando Medições ---");
+        int nr = 0;
+        int medicoesValidas = 0;
+        double soma = 0.0;
+
+        for (Medicao a : medicoes.values()) {
+            nr++;
+            System.out.println("Medição " + nr + ":\n" +
+                    "Código do sensor: " + a.getCodigo() +
+                    " Temperatura: " + a.getTemperatura() +
+                    " Valida: " + a.isValida());
+
+            if (a.isValida()) {
+                medicoesValidas++;
+                soma += a.getTemperatura();
+            }
+        }
+
+        if (medicoesValidas > 0) {
+            System.out.print("Média das Temperaturas válidas: ");
+            double media = soma / medicoesValidas;
+            System.out.println(media);
+        }else{
+            System.out.println("Nenhuma medição válida.");
+        }
     }
 }
